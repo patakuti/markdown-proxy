@@ -108,14 +108,16 @@ func (h *RemoteHandler) renderMarkdownResponse(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	page, err := tmpl.RenderMarkdown(&tmpl.PageData{
+	pd := &tmpl.PageData{
 		Title:     path.Base(remotePath) + " - README.md",
 		Content:   template.HTML(htmlContent),
 		Theme:     h.cfg.Theme,
 		Themes:    h.themes,
 		Nonce:     csp.Nonce(r),
 		SourceURL: scheme + "://" + remotePath,
-	})
+	}
+	enableTypeset(w, r, pd)
+	page, err := tmpl.RenderMarkdown(pd)
 	if err != nil {
 		http.Error(w, "Error rendering page: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -167,14 +169,16 @@ func (h *RemoteHandler) renderResponse(w http.ResponseWriter, r *http.Request, b
 		return
 	}
 
-	page, err := tmpl.RenderMarkdown(&tmpl.PageData{
+	pd := &tmpl.PageData{
 		Title:     path.Base(remotePath),
 		Content:   template.HTML(htmlContent),
 		Theme:     h.cfg.Theme,
 		Themes:    h.themes,
 		Nonce:     csp.Nonce(r),
 		SourceURL: scheme + "://" + remotePath,
-	})
+	}
+	enableTypeset(w, r, pd)
+	page, err := tmpl.RenderMarkdown(pd)
 	if err != nil {
 		http.Error(w, "Error rendering page: "+err.Error(), http.StatusInternalServerError)
 		return

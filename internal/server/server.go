@@ -16,6 +16,7 @@ import (
 	"github.com/patakuti/markdown-proxy/internal/csp"
 	"github.com/patakuti/markdown-proxy/internal/handler"
 	"github.com/patakuti/markdown-proxy/internal/network"
+	tmpl "github.com/patakuti/markdown-proxy/internal/template"
 	"github.com/patakuti/markdown-proxy/internal/themes"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
@@ -56,6 +57,12 @@ func Run(cfg *config.Config) error {
 		}
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		w.Write(data)
+	})
+
+	// Serve the bundled Paged.js (typeset mode).
+	mux.HandleFunc(tmpl.PagedJSPath, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+		w.Write(tmpl.PagedJS())
 	})
 
 	// In local mode, allow private network access (user is local).

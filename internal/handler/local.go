@@ -114,14 +114,16 @@ func (h *LocalHandler) serveFile(w http.ResponseWriter, r *http.Request, filePat
 		return
 	}
 
-	page, err := tmpl.RenderMarkdown(&tmpl.PageData{
+	pd := &tmpl.PageData{
 		Title:     filepath.Base(filePath),
 		Content:   template.HTML(htmlContent),
 		Theme:     h.cfg.Theme,
 		Themes:    h.themes,
 		Nonce:     csp.Nonce(r),
 		WatchPath: filePath,
-	})
+	}
+	enableTypeset(w, r, pd)
+	page, err := tmpl.RenderMarkdown(pd)
 	if err != nil {
 		http.Error(w, "Error rendering page: "+err.Error(), http.StatusInternalServerError)
 		return
