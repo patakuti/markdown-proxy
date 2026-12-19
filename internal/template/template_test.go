@@ -134,7 +134,7 @@ func TestTypesetMode(t *testing.T) {
 	for _, want := range []string{
 		`<html lang="en" class="typeset" data-typeset="rendering">`,
 		"window.PagedConfig", `src="` + PagedJSPath + `"`, `id="typeset-root"`, `id="typeset-notice"`,
-		`class="typeset-badge"`, "Normal</a>", "need reload", "@page { size: A4; margin: 20mm; }",
+		`class="mode-opt normal-link"`, `aria-current="true">Typeset</span>`, "need reload", "@page { size: A4; margin: 20mm; }",
 		"data-pagedjs-ignore", "typeset-done",
 	} {
 		if !strings.Contains(s, want) {

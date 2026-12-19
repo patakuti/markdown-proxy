@@ -67,14 +67,14 @@ Rendering (code highlighting, math, diagrams, themes):
 - CSS themes with dropdown switching — 3 built-in themes (GitHub, Simple, Dark) plus user-defined themes
 - Toolbar actions
   - Print: opens the browser's print dialog with the page title set to the bare file name (e.g. `foo` instead of `foo.md - markdown-proxy`), so the print header and the default PDF file name are clean; the toolbar is hidden in print output
-  - Typeset: switches to the typeset mode (see below) for checking page breaks before printing
+  - Normal / Typeset: a switch between the normal view and the typeset mode (see below), which is for checking page breaks before printing
   - Source: link to original URL on remote server (remote pages only)
 
 ### Typeset mode (print layout)
 
-- Open a Markdown page with `?mode=typeset` (toolbar: Typeset / Normal) to see it laid out into pages by [Paged.js](https://pagedjs.org/): the page breaks you see are the ones that get printed
+- Open a Markdown page with `?mode=typeset` (toolbar: the Normal / Typeset switch) to see it laid out into pages by [Paged.js](https://pagedjs.org/): the page breaks you see are the ones that get printed
 - Paper and margins come from the theme CSS (`@page`; default A4 with 20mm margins); print-specific looks can go in `@media print`, which also applies in this view
-- Print in this mode prints the pages as shown. Live reload is off: when the file changes, a "need reload" notice appears
+- Print in this mode prints the pages as shown. Live reload is off: when the file changes, a "need reload" notice appears. After a reload the scroll position is restored
 - Wide and TOC are not available in this mode, and line anchors (`#L12`) are not supported
 - If typesetting fails, the normal view is shown with a notice
 

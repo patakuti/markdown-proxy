@@ -93,6 +93,7 @@ const markdownPageTplHead = `<!DOCTYPE html>
 <style>` + tocCSS + `</style>
 <style>` + copyButtonCSS + `</style>
 <style>` + wideCSS + `</style>
+{{if .TypesetAvailable}}<style>` + modeSwitchCSS + `</style>{{end}}
 {{if .Typeset}}<style>` + typesetDefaultPageCSS + `</style>{{end}}
 <link id="theme-css" rel="stylesheet" href="/_theme/{{.Theme}}.css">
 <script nonce="{{.Nonce}}">var MDPROXY_THEMES=[{{range $i,$t:=.Themes}}{{if $i}},{{end}}"{{$t}}"{{end}}];</script>
@@ -113,7 +114,7 @@ const markdownPageTplTail = `<link rel="stylesheet" href="https://cdn.jsdelivr.n
   <div class="toolbar-actions">
     {{if .SourceURL}}<a href="{{.SourceURL}}" target="_blank" rel="noopener" class="toolbar-link">Source</a>{{end}}
     <a href="#" class="toolbar-link print-link">Print</a>
-    {{if .Typeset}}<span class="typeset-badge">Typeset</span><a href="#" class="toolbar-link typeset-link" title="Back to the normal view">Normal</a>{{else if .TypesetAvailable}}<a href="?mode=typeset" class="toolbar-link typeset-link" title="Lay out the page for printing">Typeset</a>{{end}}
+    {{if .Typeset}}<span class="mode-switch" role="group" aria-label="View mode"><a href="#" class="mode-opt normal-link" title="Back to the normal view">Normal</a><span class="mode-opt current" aria-current="true">Typeset</span></span>{{else if .TypesetAvailable}}<span class="mode-switch" role="group" aria-label="View mode"><span class="mode-opt current" aria-current="true">Normal</span><a href="?mode=typeset" class="mode-opt typeset-link" title="Lay out the page for printing">Typeset</a></span>{{end}}
     <a href="#" class="toolbar-link wide-toggle" title="Remove the width limit of the body">Wide</a>
     <a href="#" class="toolbar-link toc-toggle">TOC</a>
     <div class="theme-switcher">

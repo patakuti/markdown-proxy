@@ -9,6 +9,17 @@ package template
 // normal (not data-pagedjs-ignore) style: Paged.js reads @page from it.
 const typesetDefaultPageCSS = `@page { size: A4; margin: 20mm; }`
 
+// modeSwitchCSS styles the [Normal | Typeset] switch in the toolbar. It is used
+// by both modes, so that the switch looks the same and only the highlighted
+// side changes. It has no print rule: the whole toolbar is hidden for print, and
+// Paged.js applies @media print rules on screen too.
+const modeSwitchCSS = `
+.mode-switch { display: inline-flex; border: 1px solid; border-radius: 6px; overflow: hidden; font-size: 13px; }
+.mode-opt { padding: 1px 10px; text-decoration: none; }
+a.mode-opt:hover { text-decoration: underline; }
+.mode-opt.current { font-weight: bold; background: rgba(128, 128, 128, .28); }
+`
+
 // typesetCSS is placed in a <style data-pagedjs-ignore>: Paged.js leaves it
 // alone. Paged.js applies @media print rules on screen too, so the toolbar,
 // which is hidden for print, is shown again here with @media screen.
@@ -20,7 +31,7 @@ html.typeset .wide-toggle, html.typeset .toc-toggle, html.typeset .toc-panel { d
   html.typeset #typeset-root { background: #d4d4d4; }
   html.typeset .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 0; }
   html.typeset .pagedjs_page { flex: none; background: var(--typeset-paper, #fff); box-shadow: 0 1px 6px rgba(0,0,0,.4); }
-  .typeset-badge { font-size: 12px; font-weight: bold; padding: 1px 8px; border-radius: 10px; background: #d97706; color: #fff; }
+  html.typeset .mode-opt.current { background: #d97706; color: #fff; }
   .typeset-notice {
     position: fixed; top: 48px; right: 16px; z-index: 20; max-width: 360px;
     padding: 8px 14px; border-radius: 6px; font-size: 13px;
@@ -29,7 +40,7 @@ html.typeset .wide-toggle, html.typeset .toc-toggle, html.typeset .toc-panel { d
   .typeset-notice.clickable { cursor: pointer; }
 }
 @media print {
-  .typeset-badge, .typeset-notice, .mermaidTooltip { display: none !important; }
+  .typeset-notice, .mermaidTooltip { display: none !important; }
 }
 `
 
@@ -47,6 +58,7 @@ const typesetHeadJS = `
   var removedStyles = [];
   var source = null;
   var previewing = false;
+  var scrollKey = 'mdproxy_typeset_scroll:' + location.pathname;
   var resolveRendered;
   window.__typesetRendered = new Promise(function(r) { resolveRendered = r; });
   window.__typesetRenderedDone = function() { resolveRendered(); };
@@ -152,7 +164,25 @@ const typesetHeadJS = `
     root.dataset.typesetPages = String(document.querySelectorAll('.pagedjs_page').length);
     root.dataset.typeset = 'done';
     window.mdproxyNotice('');
+    restoreScroll();
     document.dispatchEvent(new Event('typeset-done'));
+  }
+
+  // The browser cannot restore the scroll position of a page that is built
+  // after load, so it is kept per file in sessionStorage (this tab only).
+  // The page size is fixed, so the same offset is the same place in the
+  // document after a reload (unless the file changed in between).
+  function restoreScroll() {
+    var y = 0;
+    try { y = parseInt(sessionStorage.getItem(scrollKey), 10) || 0; } catch (e) {}
+    if (y > 0 && !location.hash) window.scrollTo(0, y);
+    var timer = null;
+    window.addEventListener('scroll', function() {
+      clearTimeout(timer);
+      timer = setTimeout(function() {
+        try { sessionStorage.setItem(scrollKey, String(Math.round(window.scrollY))); } catch (e) {}
+      }, 150);
+    }, {passive: true});
   }
 
   window.__typesetFail = fail;
@@ -168,7 +198,7 @@ const typesetLoadCheckJS = `if (!window.PagedPolyfill && window.__typesetFail) w
 
 const typesetJS = `<script nonce="{{.Nonce}}">
 (function() {
-  var link = document.querySelector('.typeset-link');
+  var link = document.querySelector('.normal-link');
   if (link) link.href = location.pathname;
 })();
 </script>
