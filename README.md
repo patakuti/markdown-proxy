@@ -76,6 +76,7 @@ Rendering (code highlighting, math, diagrams, themes):
 - Paper and margins come from the theme CSS (`@page`; default A4 with 20mm margins); print-specific looks can go in `@media print`, which also applies in this view
 - Print in this mode prints the pages as shown. Live reload is off: when the file changes, a "need reload" notice appears. After a reload the scroll position is restored
 - Wide and TOC are not available in this mode, and line anchors (`#L12`) are not supported
+- A demo theme and document ([`docs/samples/`](docs/samples/)) show a framed page header with the document name and number, a footer with a logo, page / total pages and a CONFIDENTIAL notice
 - If typesetting fails, the normal view is shown with a notice
 
 ### Rendering

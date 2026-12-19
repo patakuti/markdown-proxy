@@ -1,6 +1,7 @@
 package markdown
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -109,5 +110,32 @@ func TestRender_KeepsTableAlignment(t *testing.T) {
 	bad := Sanitize([]byte(`<td style="text-align:left;position:fixed">x</td>`))
 	if strings.Contains(string(bad), "position") {
 		t.Errorf("unexpected style kept: %s", bad)
+	}
+}
+
+// The typeset demo (docs/samples) relies on class attributes of raw HTML
+// surviving the sanitizer: the page header is a <div class="doc-header">.
+func TestTypesetSampleSurvivesSanitizer(t *testing.T) {
+	src, err := os.ReadFile("../../docs/samples/typeset-demo.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Render(src, "", "local", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`class="doc-header"`, `class="doc-name"`, `class="doc-number"`, `class="page-break"`} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("sample document: %s was removed by the sanitizer", want)
+		}
+	}
+	css, err := os.ReadFile("../../docs/samples/typeset-demo.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"running(docheader)", "element(docheader)", "counter(pages)", ".page-break"} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("sample theme: missing %q", want)
+		}
 	}
 }
