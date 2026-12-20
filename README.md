@@ -10,6 +10,7 @@ A Markdown viewer that runs as a local HTTP server and renders files in your bro
 
 - **Live reload**: Files that are rewritten while you view them — a document you are writing, or a Claude Code conversation log written to a file automatically — are re-rendered in the browser as they change. Scrolling back through earlier conversation and copying a part of it are easy in the rendered view.
 - **PlantUML diagrams**: GitHub and GitLab often do not render PlantUML diagrams embedded in Markdown and show them as raw code blocks. markdown-proxy renders them (see `--plantuml-server`).
+- **Typeset mode (print layout)**: Open a page with `?mode=typeset` and it is laid out into pages in the browser, so you can see where the page breaks fall before you print, and what you see is what is printed. Page headers, footers, page numbers and logos are written in plain CSS (`@page`). See [Typeset mode](#typeset-mode-print-layout).
 
 ## Comparison
 
@@ -71,6 +72,10 @@ Rendering (code highlighting, math, diagrams, themes):
   - Source: link to original URL on remote server (remote pages only)
 
 ### Typeset mode (print layout)
+
+![Typeset mode: the bottom of page 1 with a logo, page number and CONFIDENTIAL notice, and the top of page 2 with a framed document name and number](docs/demo-typeset.png)
+
+The screenshot is the sample in [`docs/samples/`](docs/samples/): the header and footer come from the theme CSS, and the document name and number in the frame are written in the document.
 
 - Open a Markdown page with `?mode=typeset` (toolbar: the Normal / Typeset switch) to see it laid out into pages by [Paged.js](https://pagedjs.org/): the page breaks you see are the ones that get printed
 - Paper and margins come from the theme CSS (`@page`; default A4 with 20mm margins); print-specific looks can go in `@media print`, which also applies in this view
