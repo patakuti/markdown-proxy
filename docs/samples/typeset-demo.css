@@ -1,0 +1,70 @@
+/*
+ * Typeset mode demo theme: a framed page header and a page footer.
+ *
+ *   header  a framed box with the document name and the document number,
+ *           taken from the <div class="doc-header"> block written in the document
+ *   footer  logo image / "Page n / N" / CONFIDENTIAL
+ *
+ * Install:  copy this file to the themes directory (see docs/usage.md, "CSS Themes"),
+ *           open typeset-demo.md, click "Typeset" in the toolbar and pick "typeset-demo" in Theme.
+ * Requires: the built-in "github" theme (it is imported below for the body look).
+ *
+ * Paged.js implements these CSS Paged Media features: @page margin boxes,
+ * running elements, counter(page) / counter(pages). Everything here is plain CSS,
+ * so edit it freely.
+ */
+
+/* The body look comes from the github theme; only the page layout is added here. */
+@import url("/_theme/github.css");
+
+@page {
+  size: A4;
+  margin: 30mm 18mm 26mm 18mm; /* top right bottom left: room for the header and footer */
+
+  /* Header: show the running element named "docheader" (defined below). */
+  @top-center {
+    content: element(docheader);
+    width: 100%;
+    vertical-align: middle;
+  }
+
+  /* Footer left: logo. Replace the data URI with your own image,
+     e.g. content: url("https://example.com/logo.png"); */
+  @bottom-left {
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='28' viewBox='0 0 120 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='5' fill='%231f6feb'/%3E%3Cpath d='M7 20V8h4l3 7 3-7h4v12' fill='none' stroke='white' stroke-width='2.2'/%3E%3Ctext x='34' y='19' font-family='sans-serif' font-size='13' font-weight='bold' fill='%23333'%3EYour Logo%3C/text%3E%3C/svg%3E");
+  }
+
+  /* Footer center: page number / total number of pages. */
+  @bottom-center {
+    content: "Page " counter(page) " / " counter(pages);
+    font-size: 10pt;
+  }
+
+  /* Footer right: confidentiality notice. */
+  @bottom-right {
+    content: "CONFIDENTIAL";
+    color: #c00;
+    font-weight: bold;
+    font-size: 10pt;
+  }
+}
+
+/*
+ * The block written at the top of the document becomes the page header.
+ * "position: running(docheader)" takes it out of the body and repeats it on
+ * every page, so changing the text in the document changes every page.
+ * (In the normal mode it is just a framed box at the top of the document.)
+ */
+.doc-header {
+  position: running(docheader);
+  border: 0.4mm solid #333;
+  padding: 2mm 3mm;
+  font-size: 10pt;
+  text-align: left;
+  overflow: hidden;
+}
+.doc-header .doc-name   { font-weight: bold; font-size: 11pt; }
+.doc-header .doc-number { float: right; }   /* written first in the HTML so that it sits on the same line */
+
+/* A page break on demand: put <div class="page-break"></div> where a new page should start. */
+.page-break { break-after: page; }

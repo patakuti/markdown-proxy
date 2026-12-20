@@ -198,6 +198,29 @@ When viewing local Markdown files or directories (`/local/...`), the browser aut
 - **No configuration needed**: Works automatically for all local file views
 - **Debounced**: Multiple rapid changes are coalesced into a single reload (100ms debounce)
 
+## Typeset Mode
+
+The typeset mode shows a Markdown page laid out into pages, so that the page breaks can be checked on screen and are the ones printed. The layout is done by [Paged.js](https://pagedjs.org/), which is bundled with the binary (no CDN).
+
+- **Switching**: the toolbar has a `Normal | Typeset` switch; the current mode is highlighted and the other side is a link. `Typeset` opens the page with `?mode=typeset`; `Normal` goes back. The mode is in the URL only: it is not saved, and following a link to another file opens that file in the normal mode
+- **Targets**: Markdown files, local and remote. Text files, directory listings and other pages have no typeset mode
+- **Paper and margins**: `@page` rules in the theme CSS. The default is `@page { size: A4; margin: 20mm; }`, placed before the theme so that a theme can override it. Rules in `@media print` also apply to the typeset view on screen, so a theme can keep a dark look in the normal mode and use a white page here, for example:
+
+  ```css
+  @page { size: A4; margin: 15mm; }
+  @media print {
+    .markdown-body { color: #000; }
+  }
+  ```
+
+- **Print**: the toolbar's Print link prints the pages as shown (wait until "Typesetting..." has gone; Print waits for it itself)
+- **Live reload**: off. When the file changes, a "need reload" notice appears; click it to reload and typeset again. The scroll position is kept per file in `sessionStorage` (this browser tab only) and restored after typesetting, so a reload or a theme switch returns to the same place
+- **Not available**: Wide, TOC, and line anchor scrolling/highlighting. Theme switching reloads the page so that it is typeset again
+- **Completion signal**: `<html data-typeset="done">` is set when typesetting has finished (`rendering` while it is running, `error` after a failure), and `data-typeset-pages` holds the page count. A script that drives the browser (to save a PDF, for example) can wait for it
+- **Failure**: if typesetting fails (Paged.js cannot load, a stylesheet cannot be fetched, or it takes more than 120 seconds), the normal view is restored with a notice
+- **Sample**: [`docs/samples/typeset-demo.css`](samples/typeset-demo.css) and [`docs/samples/typeset-demo.md`](samples/typeset-demo.md) show a framed page header (document name and number, written in the document itself), a footer with a logo, `Page n / N` and a CONFIDENTIAL notice, and a forced page break. To try it, copy the CSS file to the themes directory (see [CSS Themes](#css-themes)), open the Markdown file, click `Typeset` in the toolbar and choose `typeset-demo` in the Theme menu. The theme imports the built-in `github` theme for the body look, so keep that file in the themes directory
+- **Security**: the typeset page's Content-Security-Policy allows `fetch` from the pinned CDN (`connect-src 'self' https://cdn.jsdelivr.net`), because Paged.js reads the KaTeX stylesheet that way. All other pages keep `connect-src 'self'`
+
 ## Math Rendering
 
 Mathematical expressions are rendered using [KaTeX](https://katex.org/). Use standard LaTeX syntax:

@@ -166,3 +166,37 @@ func TestIsLetter(t *testing.T) {
 		}
 	}
 }
+
+func TestLocal_TypesetMode(t *testing.T) {
+	dir := t.TempDir()
+	md := write(t, dir, "a.md", "# T\n")
+	txt := write(t, dir, "a.txt", "plain\n")
+	h := newLocal()
+
+	rec := get(h, urlFor(md))
+	body := rec.Body.String()
+	if !strings.Contains(body, `href="?mode=typeset"`) || strings.Contains(body, "PagedConfig") {
+		t.Error("markdown without mode must be the normal page with a link to the typeset mode")
+	}
+	if strings.Contains(rec.Header().Get("Content-Security-Policy"), "cdn.jsdelivr.net;") && strings.Contains(rec.Header().Get("Content-Security-Policy"), "connect-src 'self' https") {
+		t.Errorf("normal page must not widen connect-src: %s", rec.Header().Get("Content-Security-Policy"))
+	}
+
+	rec = get(h, urlFor(md)+"?mode=typeset")
+	body = rec.Body.String()
+	if !strings.Contains(body, `data-typeset="rendering"`) || !strings.Contains(body, "PagedConfig") {
+		t.Error("?mode=typeset must render the typeset page")
+	}
+	if !strings.Contains(rec.Header().Get("Content-Security-Policy"), "connect-src 'self' https://cdn.jsdelivr.net;") {
+		t.Errorf("typeset page needs the CDN in connect-src: %s", rec.Header().Get("Content-Security-Policy"))
+	}
+
+	// Unknown mode values are ignored; text files have no typeset mode.
+	if strings.Contains(get(h, urlFor(md)+"?mode=other").Body.String(), "PagedConfig") {
+		t.Error("unknown mode must give the normal page")
+	}
+	rec = get(h, urlFor(txt)+"?mode=typeset")
+	if strings.Contains(rec.Body.String(), "typeset") || strings.Contains(rec.Header().Get("Content-Security-Policy"), "connect-src 'self' https") {
+		t.Error("text files must not support the typeset mode")
+	}
+}

@@ -10,6 +10,7 @@ A Markdown viewer that runs as a local HTTP server and renders files in your bro
 
 - **Live reload**: Files that are rewritten while you view them — a document you are writing, or a Claude Code conversation log written to a file automatically — are re-rendered in the browser as they change. Scrolling back through earlier conversation and copying a part of it are easy in the rendered view.
 - **PlantUML diagrams**: GitHub and GitLab often do not render PlantUML diagrams embedded in Markdown and show them as raw code blocks. markdown-proxy renders them (see `--plantuml-server`).
+- **Typeset mode (print layout)**: Switch a Markdown page to the typeset mode with the toolbar's Normal / Typeset switch and it is laid out into pages in the browser, so you can see where the page breaks fall before you print, and what you see is what is printed. Page headers, footers, page numbers and logos are written in plain CSS (`@page`). See [Typeset mode](#typeset-mode-print-layout).
 
 ## Comparison
 
@@ -36,6 +37,7 @@ How markdown-proxy compares to other Markdown viewing tools:
 | **Customization and output** | | | | | |
 | CSS themes | 3 built-in + user-defined | 15+ built-in | GitHub only | Customizable | 5 built-in |
 | Export (PDF, HTML) | △ ¹ | ✅ (PDF, HTML, Word) | ✅ (HTML) | ❌ | ❌ |
+| Print-layout preview (page breaks shown before printing) | ✅ (typeset mode) | Unknown ² | Unknown ² | Unknown ² | Unknown ² |
 | **Remote files** | | | | | |
 | Remote URL fetching | ✅ (GitHub/GitLab) | ❌ | ❌ | ❌ | ❌ |
 | Authentication | Token-based | — | — | HTTP Basic | ❌ |
@@ -45,7 +47,7 @@ How markdown-proxy compares to other Markdown viewing tools:
 ³ Archived by its author in September 2026 (no longer maintained)
 ⁴ Markdown, code highlighting and themes work offline; Mermaid and math (KaTeX) load scripts from a CDN and need network access
 
-Based on each project's README, documentation, and package metadata as of October 2026.
+Based on each project's README, documentation, and package metadata as of October 2026 (the print-layout row: December 2026, from the README and documentation of each project; "Unknown" means nothing about it is documented, not that it is confirmed missing).
 
 [mpe]: https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced
 [grip]: https://github.com/joeyespo/grip
@@ -67,7 +69,21 @@ Rendering (code highlighting, math, diagrams, themes):
 - CSS themes with dropdown switching — 3 built-in themes (GitHub, Simple, Dark) plus user-defined themes
 - Toolbar actions
   - Print: opens the browser's print dialog with the page title set to the bare file name (e.g. `foo` instead of `foo.md - markdown-proxy`), so the print header and the default PDF file name are clean; the toolbar is hidden in print output
+  - Normal / Typeset: a switch between the normal view and the typeset mode (see below), which is for checking page breaks before printing
   - Source: link to original URL on remote server (remote pages only)
+
+### Typeset mode (print layout)
+
+![Typeset mode: the bottom of page 1 with a logo, page number and CONFIDENTIAL notice, and the top of page 2 with a framed document name and number](docs/demo-typeset.png)
+
+The screenshot is the sample in [`docs/samples/`](docs/samples/): the header and footer come from the theme CSS, and the document name and number in the frame are written in the document.
+
+- Click Typeset in the toolbar's Normal / Typeset switch (the URL gets `?mode=typeset`, which you can also type or bookmark) to see the page laid out by [Paged.js](https://pagedjs.org/): the page breaks you see are the ones that get printed
+- Paper and margins come from the theme CSS (`@page`; default A4 with 20mm margins); print-specific looks can go in `@media print`, which also applies in this view
+- Print in this mode prints the pages as shown. Live reload is off: when the file changes, a "need reload" notice appears. After a reload the scroll position is restored
+- Wide and TOC are not available in this mode, and line anchors (`#L12`) are not supported
+- A demo theme and document ([`docs/samples/`](docs/samples/)) show a framed page header with the document name and number, a footer with a logo, page / total pages and a CONFIDENTIAL notice
+- If typesetting fails, the normal view is shown with a notice
 
 ### Rendering
 
@@ -134,7 +150,7 @@ When a file or URL is given as an argument, markdown-proxy checks if the server 
 
 ## Documentation
 
-- [Usage reference](docs/usage.md): command-line options, URL scheme and line anchor links, configuration file, CSS themes, local/remote modes, access logging, live reload, math rendering
+- [Usage reference](docs/usage.md): command-line options, URL scheme and line anchor links, configuration file, CSS themes, local/remote modes, access logging, live reload, math rendering, typeset mode
 - [Watching a Claude Code conversation](docs/claude-code-conversation.md): a `Stop` hook recipe for reading a conversation as it grows
 - [Private repositories](docs/private-repositories.md): reading private GitHub/GitLab repositories with your git credentials
 
@@ -149,7 +165,7 @@ When a file or URL is given as an argument, markdown-proxy checks if the server 
 - **Content Security Policy**: Every page is served with a per-request nonce CSP (`script-src 'nonce-...'`, `connect-src 'self'`), so injected script does not run and cannot send data to other hosts
 - **Host / Origin checks** (local mode): Requests whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` are rejected (DNS rebinding). Cross-origin `fetch` / `EventSource` requests are rejected in both modes, and no CORS headers are sent, so other websites cannot read your files through the browser
 - **Files served as-is**: HTML, SVG and XML files are served with `Content-Security-Policy: sandbox allow-scripts` and `X-Content-Type-Options: nosniff`. Their scripts run in an opaque origin and cannot read other proxy URLs
-- **Pinned CDN scripts**: Mermaid and KaTeX are loaded from jsDelivr at exact versions with Subresource Integrity hashes
+- **Pinned CDN scripts**: Mermaid and KaTeX are loaded from jsDelivr at exact versions with Subresource Integrity hashes. Only the typeset mode additionally allows `fetch` from that CDN (`connect-src`), because Paged.js reads the KaTeX stylesheet that way
 - **Credential forwarding**: Authorization headers are not forwarded when a remote server redirects to another host
 
 Note that local mode serves any file the user can read under `/local/<absolute path>` (by design, so logs such as `~/.claude/` can be viewed). The protections above prevent other web content from reaching it through your browser.
@@ -194,9 +210,13 @@ go build -o markdown-proxy ./cmd/markdown-proxy
 - **Limited file type support**: Only `.md`, `.markdown`, and `.txt` files are rendered as HTML. Other file types are served as-is (HTML/SVG/XML in a script sandbox, see [Security](#security)).
 - **PlantUML disabled by default**: Diagram content is sent to an external server, so it requires explicit opt-in via `--plantuml-server` or `--configure`. When disabled, a hint message is shown in place of PlantUML blocks.
 - **GitHub/GitLab branch detection**: When accessing a repository root URL, only `main` and `master` branches are tried for README.md auto-detection.
-- **No native PDF export**: Use the toolbar's Print link to export via the browser's print-to-PDF feature. Page breaks are automatically avoided inside tables, code blocks, math expressions, images, blockquotes, and list items; headings are kept together with the following content. Background colors are forced to print via `print-color-adjust: exact`, but the browser's print dialog must also have "Background graphics" enabled (in Chrome: More settings > Background graphics), otherwise the browser suppresses them regardless of this setting.
+- **No native PDF export**: Use the toolbar's Print link to export via the browser's print-to-PDF feature. For a layout whose page breaks you can check beforehand, use the typeset mode. Page breaks are automatically avoided inside tables, code blocks, math expressions, images, blockquotes, and list items; headings are kept together with the following content. Background colors are forced to print via `print-color-adjust: exact`, but the browser's print dialog must also have "Background graphics" enabled (in Chrome: More settings > Background graphics), otherwise the browser suppresses them regardless of this setting.
 - **Hidden files excluded**: Files and directories starting with `.` are not shown in directory listings.
 - **List marker spacing is normalized**: Under strict CommonMark/GFM, a list marker (e.g. `1.`) followed by 5 or more spaces turns the rest of the line into an indented code block instead of plain text — an easy mistake to make when padding markers for visual alignment. This proxy always normalizes the spacing after a list marker to a single space, so `1.     a` renders the same as `1. a`. This is an intentional deviation from GitHub's rendering. The normalization is applied per line, so deeply nested list items (indented past 3 columns) may not be covered.
+
+## Third-party software
+
+The typeset mode bundles [Paged.js](https://pagedjs.org/) 0.4.3 (MIT License, Copyright (c) 2018 Adam Hyde; the license text is in `internal/template/static/js/paged.LICENSE`).
 
 ## Contributing
 
@@ -223,7 +243,7 @@ internal/
   markdown/            - Markdown→HTML conversion, link rewriting, code block processing
   credential/          - git credential helper integration
   github/              - GitHub/GitLab URL resolution
-  template/            - HTML templates and structural CSS
+  template/            - HTML templates and structural CSS, bundled Paged.js (typeset mode)
   themes/              - Theme management (built-in CSS generation, file I/O)
 ```
 

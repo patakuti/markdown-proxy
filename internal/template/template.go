@@ -13,6 +13,11 @@ type PageData struct {
 	WatchPath string
 	SourceURL string
 	Nonce     string // CSP script nonce (csp.Nonce)
+
+	// TypesetAvailable shows the link to the typeset mode (Markdown pages).
+	TypesetAvailable bool
+	// Typeset renders the page for Paged.js (?mode=typeset).
+	Typeset bool
 }
 
 type DirEntry struct {
@@ -78,7 +83,7 @@ func (w *byteWriter) Write(p []byte) (int, error) {
 var markdownPageTpl = markdownPageTplHead + markdownPageTplTail
 
 const markdownPageTplHead = `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"{{if .Typeset}} class="typeset" data-typeset="rendering"{{end}}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -88,9 +93,15 @@ const markdownPageTplHead = `<!DOCTYPE html>
 <style>` + tocCSS + `</style>
 <style>` + copyButtonCSS + `</style>
 <style>` + wideCSS + `</style>
+{{if .TypesetAvailable}}<style>` + modeSwitchCSS + `</style>{{end}}
+{{if .Typeset}}<style>` + typesetDefaultPageCSS + `</style>{{end}}
 <link id="theme-css" rel="stylesheet" href="/_theme/{{.Theme}}.css">
 <script nonce="{{.Nonce}}">var MDPROXY_THEMES=[{{range $i,$t:=.Themes}}{{if $i}},{{end}}"{{$t}}"{{end}}];</script>
 ` + wideHeadJS + `
+{{if .Typeset}}<style data-pagedjs-ignore>` + typesetCSS + `</style>
+<script nonce="{{.Nonce}}">` + typesetHeadJS + `</script>
+<script nonce="{{.Nonce}}" src="` + PagedJSPath + `"></script>
+<script nonce="{{.Nonce}}">` + typesetLoadCheckJS + `</script>{{end}}
 `
 
 const markdownPageTplTail = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
@@ -103,6 +114,7 @@ const markdownPageTplTail = `<link rel="stylesheet" href="https://cdn.jsdelivr.n
   <div class="toolbar-actions">
     {{if .SourceURL}}<a href="{{.SourceURL}}" target="_blank" rel="noopener" class="toolbar-link">Source</a>{{end}}
     <a href="#" class="toolbar-link print-link">Print</a>
+    {{if .Typeset}}<span class="mode-switch" role="group" aria-label="View mode"><a href="#" class="mode-opt normal-link" title="Back to the normal view">Normal</a><span class="mode-opt current" aria-current="true">Typeset</span></span>{{else if .TypesetAvailable}}<span class="mode-switch" role="group" aria-label="View mode"><span class="mode-opt current" aria-current="true">Normal</span><a href="?mode=typeset" class="mode-opt typeset-link" title="Lay out the page for printing">Typeset</a></span>{{end}}
     <a href="#" class="toolbar-link wide-toggle" title="Remove the width limit of the body">Wide</a>
     <a href="#" class="toolbar-link toc-toggle">TOC</a>
     <div class="theme-switcher">
@@ -117,6 +129,8 @@ const markdownPageTplTail = `<link rel="stylesheet" href="https://cdn.jsdelivr.n
 <div class="markdown-body">
 {{.Content}}
 </div>
+{{if .Typeset}}<div id="typeset-root"></div>
+<div id="typeset-notice" class="typeset-notice" hidden></div>{{end}}
 <aside id="toc-panel" class="toc-panel">
   <div class="toc-header">Table of Contents</div>
   <div class="toc-body"><ul class="toc-list"></ul></div>
@@ -125,7 +139,8 @@ const markdownPageTplTail = `<link rel="stylesheet" href="https://cdn.jsdelivr.n
 mermaid.initialize({startOnLoad: false, theme: document.body.className.indexOf('dark') >= 0 ? 'dark' : 'default'});
 document.querySelector('.print-link').addEventListener('click', function(e) { e.preventDefault(); printPage(); });
 function printPage() {
-  var orig = document.title;
+  {{if .Typeset}}if (document.documentElement.dataset.typeset === 'rendering') { document.addEventListener('typeset-done', printPage, {once: true}); return; }
+  {{end}}var orig = document.title;
   var name = orig.split(' - ')[0].replace(/\.(md|markdown)$/i, '');
   document.title = name;
 
@@ -158,7 +173,7 @@ function switchTheme(theme) {
   localStorage.setItem('mdproxy_theme', theme);
   mermaid.initialize({startOnLoad: false, theme: theme.indexOf('dark') >= 0 ? 'dark' : 'default'});
 }
-document.querySelector('.theme-switcher select').addEventListener('change', function() { switchTheme(this.value); });
+document.querySelector('.theme-switcher select').addEventListener('change', function() { switchTheme(this.value);{{if .Typeset}} location.reload();{{end}} });
 (function() {
   var saved = localStorage.getItem('mdproxy_theme');
   if (saved && MDPROXY_THEMES.indexOf(saved) >= 0) {
@@ -170,7 +185,11 @@ document.querySelector('.theme-switcher select').addEventListener('change', func
 </script>
 <script nonce="{{.Nonce}}">
 document.addEventListener('DOMContentLoaded', function() {
-  mermaid.run();
+  {{if .Typeset}}var mermaidDone;
+  try {
+  mermaidDone = mermaid.run();
+  {{else}}mermaid.run();
+  {{end}}
   document.querySelectorAll('.math.inline').forEach(function(el) {
     var tex = el.textContent.replace(/^\\\(/, '').replace(/\\\)$/, '').trim();
     katex.render(tex, el, {displayMode: false, throwOnError: false});
@@ -179,11 +198,15 @@ document.addEventListener('DOMContentLoaded', function() {
     var tex = el.textContent.replace(/^\\\[/, '').replace(/\\\]$/, '').trim();
     katex.render(tex, el, {displayMode: true, throwOnError: false});
   });
-});
+  {{if .Typeset}}} finally {
+    Promise.resolve(mermaidDone).catch(function() {}).then(window.__typesetRenderedDone);
+  }
+  {{end}}});
 </script>
 ` + lineAnchorJS + `
 ` + tocJS + `
 ` + wideJS + `
+{{if .Typeset}}` + typesetJS + `{{end}}
 ` + copyButtonJS + `
 {{if .WatchPath}}
 <script nonce="{{.Nonce}}">
@@ -191,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var es = new EventSource('/_sse?path=' + encodeURIComponent('{{.WatchPath}}'));
   es.onmessage = function(e) {
     if (e.data === 'reload') {
-      location.reload();
+      {{if .Typeset}}mdproxyNotice('need reload: the file changed (click to reload)', function() { location.reload(); });{{else}}location.reload();{{end}}
     }
   };
 })();

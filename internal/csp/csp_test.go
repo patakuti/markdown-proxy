@@ -3,6 +3,7 @@ package csp
 import (
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -31,5 +32,36 @@ func TestMiddleware(t *testing.T) {
 	}
 	if strings.Contains(header, "script-src 'unsafe-inline'") || strings.Contains(header, "unsafe-eval") {
 		t.Errorf("script-src must not allow unsafe-inline/eval: %s", header)
+	}
+}
+
+func TestAllowStylesheetFetch(t *testing.T) {
+	h := Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("mode") == "typeset" {
+			AllowStylesheetFetch(w, r)
+		}
+	}))
+	normal := httptest.NewRecorder()
+	h.ServeHTTP(normal, httptest.NewRequest("GET", "/", nil))
+	typeset := httptest.NewRecorder()
+	h.ServeHTTP(typeset, httptest.NewRequest("GET", "/?mode=typeset", nil))
+
+	n := normal.Header().Get("Content-Security-Policy")
+	ts := typeset.Header().Get("Content-Security-Policy")
+	if !strings.Contains(n, "connect-src 'self';") {
+		t.Errorf("default policy must keep connect-src 'self' only: %s", n)
+	}
+	if !strings.Contains(ts, "connect-src 'self' https://cdn.jsdelivr.net;") {
+		t.Errorf("typeset policy must allow the pinned CDN in connect-src: %s", ts)
+	}
+	// Everything except connect-src and the nonce is identical.
+	nonceRe := regexp.MustCompile(`nonce-[^']+`)
+	want := nonceRe.ReplaceAllString(n, "nonce-X")
+	got := nonceRe.ReplaceAllString(strings.Replace(ts, "connect-src 'self' https://cdn.jsdelivr.net;", "connect-src 'self';", 1), "nonce-X")
+	if want != got {
+		t.Errorf("typeset policy differs from the default beyond connect-src:\n%s\n%s", n, ts)
+	}
+	if !strings.Contains(ts, "script-src 'nonce-") || strings.Contains(ts, "unsafe-eval") {
+		t.Errorf("script-src must stay nonce-only: %s", ts)
 	}
 }

@@ -100,3 +100,79 @@ func TestWideToggle(t *testing.T) {
 		}
 	}
 }
+
+func TestTypesetMode(t *testing.T) {
+	base := PageData{Title: "a.md", Theme: "github", Themes: []string{"github"}, WatchPath: "/tmp/a.md", Nonce: "TESTNONCE", TypesetAvailable: true}
+
+	// Normal mode: only the link to the typeset mode is added.
+	normal, err := RenderMarkdown(&base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := string(normal)
+	if !strings.Contains(n, `href="?mode=typeset"`) {
+		t.Error("normal page: missing the link to the typeset mode")
+	}
+	for _, bad := range []string{"pagedjs", "PagedConfig", "typeset-root", "typeset-notice", `class="typeset"`, "need reload", "typesetLoad"} {
+		if strings.Contains(n, bad) {
+			t.Errorf("normal page must not contain %q", bad)
+		}
+	}
+	if !strings.Contains(n, "location.reload()") {
+		t.Error("normal page: live reload must still reload the page")
+	}
+
+	// Typeset mode.
+	ts := base
+	ts.Typeset = true
+	page, err := RenderMarkdown(&ts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkCSPCompatible(t, "typeset", page)
+	s := string(page)
+	for _, want := range []string{
+		`<html lang="en" class="typeset" data-typeset="rendering">`,
+		"window.PagedConfig", `src="` + PagedJSPath + `"`, `id="typeset-root"`, `id="typeset-notice"`,
+		`class="mode-opt normal-link"`, `aria-current="true">Typeset</span>`, "need reload", "@page { size: A4; margin: 20mm; }",
+		"data-pagedjs-ignore", "typeset-done",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("typeset page: missing %q", want)
+		}
+	}
+	if strings.Contains(s, `href="?mode=typeset"`) {
+		t.Error("typeset page must not link to itself")
+	}
+	if strings.Contains(s, "es.onmessage = function(e) {\n    if (e.data === 'reload') {\n      location.reload();") {
+		t.Error("typeset page must not reload on change")
+	}
+	// The default @page must precede the theme CSS so that a theme can override it.
+	if strings.Index(s, "@page { size: A4") > strings.Index(s, `id="theme-css"`) {
+		t.Error("the default @page must come before the theme CSS")
+	}
+
+	// Pages without a typeset mode (.txt: TypesetAvailable is false) get no link.
+	txt := base
+	txt.TypesetAvailable = false
+	page, err = RenderMarkdown(&txt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(page), "typeset") {
+		t.Error("page without typeset mode must not mention it")
+	}
+	dir, _ := RenderDirectory(&DirPageData{Title: "d", Path: "/d", Theme: "github", Nonce: "TESTNONCE"})
+	e, _ := RenderError(&ErrorPageData{Title: "e", Theme: "github", Status: 403, Message: "m", Nonce: "TESTNONCE"})
+	for name, p := range map[string][]byte{"directory": dir, "error": e} {
+		if strings.Contains(string(p), "typeset") {
+			t.Errorf("%s page must not mention the typeset mode", name)
+		}
+	}
+}
+
+func TestPagedJSIsBundled(t *testing.T) {
+	if len(PagedJS()) < 100000 || !strings.Contains(string(PagedJS()[:200]), "Paged.js") {
+		t.Errorf("bundled Paged.js looks wrong (%d bytes)", len(PagedJS()))
+	}
+}
