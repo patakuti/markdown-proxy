@@ -10,7 +10,7 @@ A Markdown viewer that runs as a local HTTP server and renders files in your bro
 
 - **Live reload**: Files that are rewritten while you view them — a document you are writing, or a Claude Code conversation log written to a file automatically — are re-rendered in the browser as they change. Scrolling back through earlier conversation and copying a part of it are easy in the rendered view.
 - **PlantUML diagrams**: GitHub and GitLab often do not render PlantUML diagrams embedded in Markdown and show them as raw code blocks. markdown-proxy renders them (see `--plantuml-server`).
-- **Typeset mode (print layout)**: Open a page with `?mode=typeset` and it is laid out into pages in the browser, so you can see where the page breaks fall before you print, and what you see is what is printed. Page headers, footers, page numbers and logos are written in plain CSS (`@page`). See [Typeset mode](#typeset-mode-print-layout).
+- **Typeset mode (print layout)**: Switch a Markdown page to the typeset mode with the toolbar's Normal / Typeset switch and it is laid out into pages in the browser, so you can see where the page breaks fall before you print, and what you see is what is printed. Page headers, footers, page numbers and logos are written in plain CSS (`@page`). See [Typeset mode](#typeset-mode-print-layout).
 
 ## Comparison
 
@@ -37,6 +37,7 @@ How markdown-proxy compares to other Markdown viewing tools:
 | **Customization and output** | | | | | |
 | CSS themes | 3 built-in + user-defined | 15+ built-in | GitHub only | Customizable | 5 built-in |
 | Export (PDF, HTML) | △ ¹ | ✅ (PDF, HTML, Word) | ✅ (HTML) | ❌ | ❌ |
+| Print-layout preview (page breaks shown before printing) | ✅ (typeset mode) | Unknown ² | Unknown ² | Unknown ² | Unknown ² |
 | **Remote files** | | | | | |
 | Remote URL fetching | ✅ (GitHub/GitLab) | ❌ | ❌ | ❌ | ❌ |
 | Authentication | Token-based | — | — | HTTP Basic | ❌ |
@@ -46,7 +47,7 @@ How markdown-proxy compares to other Markdown viewing tools:
 ³ Archived by its author in September 2026 (no longer maintained)
 ⁴ Markdown, code highlighting and themes work offline; Mermaid and math (KaTeX) load scripts from a CDN and need network access
 
-Based on each project's README, documentation, and package metadata as of October 2026.
+Based on each project's README, documentation, and package metadata as of October 2026 (the print-layout row: December 2026, from the README and documentation of each project; "Unknown" means nothing about it is documented, not that it is confirmed missing).
 
 [mpe]: https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced
 [grip]: https://github.com/joeyespo/grip
@@ -77,7 +78,7 @@ Rendering (code highlighting, math, diagrams, themes):
 
 The screenshot is the sample in [`docs/samples/`](docs/samples/): the header and footer come from the theme CSS, and the document name and number in the frame are written in the document.
 
-- Open a Markdown page with `?mode=typeset` (toolbar: the Normal / Typeset switch) to see it laid out into pages by [Paged.js](https://pagedjs.org/): the page breaks you see are the ones that get printed
+- Click Typeset in the toolbar's Normal / Typeset switch (the URL gets `?mode=typeset`, which you can also type or bookmark) to see the page laid out by [Paged.js](https://pagedjs.org/): the page breaks you see are the ones that get printed
 - Paper and margins come from the theme CSS (`@page`; default A4 with 20mm margins); print-specific looks can go in `@media print`, which also applies in this view
 - Print in this mode prints the pages as shown. Live reload is off: when the file changes, a "need reload" notice appears. After a reload the scroll position is restored
 - Wide and TOC are not available in this mode, and line anchors (`#L12`) are not supported

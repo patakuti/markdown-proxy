@@ -5,7 +5,7 @@
 
 # Design Review Report
 
-This is a sample document for the typeset mode of markdown-proxy. Open it with `?mode=typeset` and the theme `typeset-demo` (see [Appendix A](#appendix-a-how-this-sample-works)) to see a framed page header, a logo, page numbers and a confidentiality notice on every page.
+This is a sample document for the typeset mode of markdown-proxy. Click `Typeset` in the toolbar and choose the theme `typeset-demo` (see [Appendix A](#appendix-a-how-this-sample-works)) to see a framed page header, a logo, page numbers and a confidentiality notice on every page.
 
 | Item | Value |
 |---|---|
@@ -123,7 +123,7 @@ Over a retention of 30 days this is about $4.4 \times 86400 \times 30 \approx 11
 The frame at the top of each page and the logo, page number and confidentiality notice at the bottom are not part of this document: they come from the theme `typeset-demo.css` (next to this file).
 
 1. Copy `typeset-demo.css` to the themes directory (see "CSS Themes" in `docs/usage.md`).
-2. Open this file with `?mode=typeset` and choose `typeset-demo` in the Theme menu.
+2. Open this file, click `Typeset` in the toolbar and choose `typeset-demo` in the Theme menu.
 3. Print as usual. The pages on screen are the pages that are printed.
 
 The pieces are:
