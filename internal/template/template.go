@@ -93,6 +93,8 @@ const markdownPageTplHead = `<!DOCTYPE html>
 <style>` + tocCSS + `</style>
 <style>` + copyButtonCSS + `</style>
 <style>` + wideCSS + `</style>
+<style>` + fitWrapCSS + `</style>
+{{if not .Typeset}}<style>` + fitPrintCSS + `</style>{{end}}
 {{if .TypesetAvailable}}<style>` + modeSwitchCSS + `</style>{{end}}
 {{if .Typeset}}<style>` + typesetDefaultPageCSS + `</style>{{end}}
 <link id="theme-css" rel="stylesheet" href="/_theme/{{.Theme}}.css">
@@ -101,7 +103,7 @@ const markdownPageTplHead = `<!DOCTYPE html>
 {{if .Typeset}}<style data-pagedjs-ignore>` + typesetCSS + `</style>
 <script nonce="{{.Nonce}}">` + typesetHeadJS + `</script>
 <script nonce="{{.Nonce}}" src="` + PagedJSPath + `"></script>
-<script nonce="{{.Nonce}}">` + typesetLoadCheckJS + `</script>{{end}}
+<script nonce="{{.Nonce}}">` + typesetLoadCheckJS + typesetFitHandlerJS + `</script>{{end}}
 `
 
 const markdownPageTplTail = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
@@ -208,7 +210,7 @@ document.addEventListener('DOMContentLoaded', function() {
 ` + lineAnchorJS + `
 ` + tocJS + `
 ` + wideJS + `
-{{if .Typeset}}` + typesetJS + `{{end}}
+{{if .Typeset}}` + typesetJS + `{{else}}` + fitTablesJS + `{{end}}
 ` + copyButtonJS + `
 {{if .WatchPath}}
 <script nonce="{{.Nonce}}">
