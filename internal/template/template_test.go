@@ -189,21 +189,23 @@ func TestFitOversizedContent(t *testing.T) {
 	n := string(normal)
 	for _, want := range []string{
 		"white-space: pre-wrap",
-		"max-height: 100vh",
+		"max-height: calc(100vh -",
 		"matchMedia('print')",
 		"--fit-pad",
+		"--fit-reserve",
+		"'beforeprint'",
 	} {
 		if !strings.Contains(n, want) {
 			t.Errorf("normal page: missing %q", want)
 		}
 	}
-	for _, bad := range []string{"--fit-w", "FitHandler", "data-fit-w"} {
+	for _, bad := range []string{"--fit-w", "FitHandler", "data-fit-w", "keep-with-next"} {
 		if strings.Contains(n, bad) {
 			t.Errorf("normal page must not contain %q", bad)
 		}
 	}
 	// The rules for images must be inside @media print: the screen view is unchanged.
-	i := strings.Index(n, "max-height: 100vh")
+	i := strings.Index(n, "max-height: calc(100vh -")
 	if j := strings.LastIndex(n[:i], "@media"); j < 0 || !strings.HasPrefix(n[j:], "@media print") {
 		t.Error("normal page: the figure rules must be inside @media print")
 	}
@@ -216,12 +218,12 @@ func TestFitOversizedContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(typeset)
-	for _, want := range []string{"white-space: pre-wrap", "FitHandler", "data-fit-w", "var(--fit-w", "var(--fit-h", "--fit-pad"} {
+	for _, want := range []string{"white-space: pre-wrap", "FitHandler", "data-fit-w", "var(--fit-w", "var(--fit-h", "--fit-pad", "--fit-reserve", "keepHeadingsWithNext", "keep-with-next"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("typeset page: missing %q", want)
 		}
 	}
-	for _, bad := range []string{"max-height: 100vh", "matchMedia('print')"} {
+	for _, bad := range []string{"max-height: calc(100vh -", "matchMedia('print')"} {
 		if strings.Contains(s, bad) {
 			t.Errorf("typeset page must not contain %q", bad)
 		}
