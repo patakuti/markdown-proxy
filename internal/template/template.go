@@ -169,8 +169,10 @@ function switchTheme(theme) {
   var kept = classes.filter(function(c) { return c.indexOf('theme-') !== 0; });
   kept.push('theme-' + theme);
   document.body.className = kept.join(' ');
-  document.getElementById('theme-css').href = '/_theme/' + theme + '.css';
   localStorage.setItem('mdproxy_theme', theme);
+  // In typeset mode Paged.js has taken the theme link out of <head>; the page is reloaded instead.
+  var link = document.getElementById('theme-css');
+  if (link) link.href = '/_theme/' + theme + '.css';
   mermaid.initialize({startOnLoad: false, theme: theme.indexOf('dark') >= 0 ? 'dark' : 'default'});
 }
 document.querySelector('.theme-switcher select').addEventListener('change', function() { switchTheme(this.value);{{if .Typeset}} location.reload();{{end}} });
