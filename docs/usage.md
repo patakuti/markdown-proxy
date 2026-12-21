@@ -206,6 +206,7 @@ When a Markdown page is printed (the toolbar's Print link or the browser's print
 - **Images and Mermaid diagrams**: scaled down, keeping the aspect ratio, if they are wider or higher than the page's inner area (the paper minus its margins). Ones that fit are left alone, and nothing is scaled up
 - **Tables**: scaled down (`zoom`) to the page's inner width if they are wider. There is no lower limit, so a very wide table can become small; print to PDF to zoom in
 - **Code blocks**: wrapped (they scroll on screen, which a printed page cannot do)
+- **Headings**: a heading is kept on the same page as what follows it. A figure right after a heading is scaled to leave room for the heading, so that both fit on one page (the typeset mode does the keeping itself, as Paged.js does not support `break-after: avoid`)
 
 ## Typeset Mode
 

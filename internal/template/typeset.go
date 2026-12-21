@@ -144,11 +144,42 @@ const typesetHeadJS = `
       t.style.width = '';
       if (w > 0) t.setAttribute('data-fit-w', String(w));
     });
+    // The height of a heading, which the figure that follows it must leave room for
+    // (a heading is kept on the same page as what follows it).
+    Array.prototype.forEach.call(root.querySelectorAll('h1, h2, h3, h4, h5, h6'), function(h) {
+      var next = h.nextElementSibling;
+      if (!next) return;
+      var c = getComputedStyle(h);
+      var r = h.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom);
+      next.style.setProperty('--fit-reserve', r + 'px');
+    });
     // The padding, border and margins of the Mermaid box, which the SVG's height must leave room for.
     Array.prototype.forEach.call(root.querySelectorAll('pre.mermaid'), function(m) {
       var c = getComputedStyle(m);
       var pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth) + parseFloat(c.marginTop) + parseFloat(c.marginBottom);
       m.style.setProperty('--fit-pad', pad + 'px');
+    });
+  }
+
+  // Paged.js does not implement break-after: avoid (it only handles
+  // break-inside: avoid), so a heading at the bottom of a page stays there.
+  // Each heading is wrapped together with the element that follows it in a
+  // block that is not broken (Paged.js ignores that when the block is taller
+  // than a page, and then the heading still stays with the start of the next
+  // element). Headings are done from the last, so that a heading followed by
+  // a heading is kept with the whole next block.
+  function keepHeadingsWithNext(root) {
+    var hs = Array.prototype.slice.call(root.querySelectorAll('h1, h2, h3, h4, h5, h6')).reverse();
+    hs.forEach(function(h) {
+      var next = h.nextElementSibling;
+      if (!next) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'keep-with-next';
+      wrap.style.breakInside = 'avoid';
+      next.style.breakInside = 'auto';
+      h.parentNode.insertBefore(wrap, h);
+      wrap.appendChild(h);
+      wrap.appendChild(next);
     });
   }
 
@@ -163,6 +194,7 @@ const typesetHeadJS = `
       measureTables(source);
       var frag = document.createDocumentFragment();
       frag.appendChild(source.cloneNode(true));
+      keepHeadingsWithNext(frag);
       source.style.display = 'none';
       window.PagedConfig.content = frag;
       window.PagedConfig.renderTo = document.getElementById('typeset-root');

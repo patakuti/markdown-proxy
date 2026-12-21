@@ -34,16 +34,16 @@ const fitWrapCSS = `
 const fitPrintCSS = `
 @media print {
   .mermaidTooltip { display: none !important; }
-  .markdown-body img { max-width: 100%; max-height: 100vh; object-fit: contain; }
-  .markdown-body pre.mermaid svg { max-height: calc(100vh - var(--fit-pad, 0px) - 24px); vertical-align: top; }
+  .markdown-body img { max-width: 100%; max-height: calc(100vh - var(--fit-reserve, 0px) - 2px); object-fit: contain; }
+  .markdown-body pre.mermaid svg { max-height: calc(100vh - var(--fit-pad, 0px) - var(--fit-reserve, 0px) - 2px); vertical-align: top; }
 }
 `
 
 // fitTypesetCSS is the typeset mode's counterpart of fitPrintCSS. The variables
 // are set when the first page is laid out; until then nothing is limited.
 const fitTypesetCSS = `
-html.typeset .pagedjs_page img { max-width: var(--fit-w, 100%); max-height: var(--fit-h, none); object-fit: contain; }
-html.typeset .pagedjs_page pre.mermaid svg { max-height: calc(var(--fit-h, 100000px) - var(--fit-pad, 0px) - 24px); vertical-align: top; }
+html.typeset .pagedjs_page img { max-width: var(--fit-w, 100%); max-height: calc(var(--fit-h, 100000px) - var(--fit-reserve, 0px) - 24px); object-fit: contain; }
+html.typeset .pagedjs_page pre.mermaid svg { max-height: calc(var(--fit-h, 100000px) - var(--fit-pad, 0px) - var(--fit-reserve, 0px) - 24px); vertical-align: top; }
 `
 
 // A Mermaid diagram sits in a <pre> that has padding, a border and margins (the
@@ -51,9 +51,11 @@ html.typeset .pagedjs_page pre.mermaid svg { max-height: calc(var(--fit-h, 10000
 // the script sets --fit-pad on each <pre class="mermaid"> (measured, so that
 // every theme and custom theme works).
 
-// The 24px is slack, found by measurement: with a diagram that fills the page
-// almost exactly, 2px left an extra blank page after it (22px or more does not).
-// The cause was not found (the page before the blank one has room to spare).
+// Slack under the height limits, found by measurement: 2px in the normal mode.
+// In the typeset mode Paged.js needs more: with 2px, pages came out blank or
+// split, and 24px (about a line of text) gave the pages expected.
+// (In the normal mode a 24px slack was once needed because the room for the
+// figures was set after the print layout was applied, see fitFigures.)
 
 // fitTablesJS shrinks the tables that are wider than the body in print.
 // The change of matchMedia('print') fires after the print layout is applied
@@ -62,9 +64,25 @@ html.typeset .pagedjs_page pre.mermaid svg { max-height: calc(var(--fit-h, 10000
 // the width it needs.
 const fitTablesJS = `<script nonce="{{.Nonce}}">
 (function() {
-  var mq = window.matchMedia && window.matchMedia('print');
-  if (!mq || !mq.addEventListener) return;
   function tables() { return document.querySelectorAll('.markdown-body table'); }
+  // The room that figures must leave (for the heading before them, and for
+  // the box of a Mermaid diagram) is set in beforeprint, while the page is
+  // still laid out for the screen: the number of pages is fixed from the
+  // print layout, and a value set later (when the print layout is already
+  // applied) leaves blank pages at the end (measured in Chromium).
+  function fitFigures() {
+    Array.prototype.forEach.call(document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6'), function(h) {
+      var next = h.nextElementSibling;
+      if (!next) return;
+      var c = getComputedStyle(h);
+      next.style.setProperty('--fit-reserve', (h.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom)) + 'px');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.markdown-body pre.mermaid'), function(m) {
+      var c = getComputedStyle(m);
+      var pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth) + parseFloat(c.marginTop) + parseFloat(c.marginBottom);
+      m.style.setProperty('--fit-pad', pad + 'px');
+    });
+  }
   function fit() {
     var body = document.querySelector('.markdown-body');
     if (!body) return;
@@ -76,15 +94,13 @@ const fitTablesJS = `<script nonce="{{.Nonce}}">
       var w = t.offsetWidth;
       if (w > avail + 1) t.style.zoom = String(avail / w);
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.markdown-body pre.mermaid'), function(m) {
-      var c = getComputedStyle(m);
-      var pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth) + parseFloat(c.marginTop) + parseFloat(c.marginBottom);
-      m.style.setProperty('--fit-pad', pad + 'px');
-    });
   }
   function reset() {
     Array.prototype.forEach.call(tables(), function(t) { t.style.zoom = ''; });
   }
+  window.addEventListener('beforeprint', fitFigures);
+  var mq = window.matchMedia && window.matchMedia('print');
+  if (!mq || !mq.addEventListener) return;
   mq.addEventListener('change', function(e) { if (e.matches) fit(); else reset(); });
 })();
 </script>
