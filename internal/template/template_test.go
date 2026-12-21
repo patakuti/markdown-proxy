@@ -176,3 +176,54 @@ func TestPagedJSIsBundled(t *testing.T) {
 		t.Errorf("bundled Paged.js looks wrong (%d bytes)", len(PagedJS()))
 	}
 }
+
+func TestFitOversizedContent(t *testing.T) {
+	base := PageData{Title: "a.md", Theme: "github", Themes: []string{"github"}, Nonce: "TESTNONCE", TypesetAvailable: true}
+
+	// Normal mode: figures are fitted by CSS (100vh is the page in print),
+	// tables by the matchMedia('print') script. Only @media print is touched.
+	normal, err := RenderMarkdown(&base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := string(normal)
+	for _, want := range []string{
+		"white-space: pre-wrap",
+		"max-height: 100vh",
+		"matchMedia('print')",
+		"--fit-pad",
+	} {
+		if !strings.Contains(n, want) {
+			t.Errorf("normal page: missing %q", want)
+		}
+	}
+	for _, bad := range []string{"--fit-w", "FitHandler", "data-fit-w"} {
+		if strings.Contains(n, bad) {
+			t.Errorf("normal page must not contain %q", bad)
+		}
+	}
+	// The rules for images must be inside @media print: the screen view is unchanged.
+	i := strings.Index(n, "max-height: 100vh")
+	if j := strings.LastIndex(n[:i], "@media"); j < 0 || !strings.HasPrefix(n[j:], "@media print") {
+		t.Error("normal page: the figure rules must be inside @media print")
+	}
+
+	// Typeset mode: vh is the screen's there, so the size comes from Paged.js.
+	ts := base
+	ts.Typeset = true
+	typeset, err := RenderMarkdown(&ts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(typeset)
+	for _, want := range []string{"white-space: pre-wrap", "FitHandler", "data-fit-w", "var(--fit-w", "var(--fit-h", "--fit-pad"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("typeset page: missing %q", want)
+		}
+	}
+	for _, bad := range []string{"max-height: 100vh", "matchMedia('print')"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("typeset page must not contain %q", bad)
+		}
+	}
+}

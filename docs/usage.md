@@ -2,7 +2,7 @@
 
 # Usage Reference
 
-Command-line options, URL scheme, configuration, themes, operation modes, access logging, live reload and math rendering.
+Command-line options, URL scheme, configuration, themes, operation modes, access logging, live reload, printing oversized content, typeset mode and math rendering.
 
 ## URL Scheme
 
@@ -197,6 +197,15 @@ When viewing local Markdown files or directories (`/local/...`), the browser aut
 - **Local mode only**: Not available in remote mode
 - **No configuration needed**: Works automatically for all local file views
 - **Debounced**: Multiple rapid changes are coalesced into a single reload (100ms debounce)
+
+
+## Printing Oversized Content
+
+When a Markdown page is printed (the toolbar's Print link or the browser's print), and in the typeset mode, content that is larger than the page is fitted instead of being cut off. The screen view of the normal mode is not changed.
+
+- **Images and Mermaid diagrams**: scaled down, keeping the aspect ratio, if they are wider or higher than the page's inner area (the paper minus its margins). Ones that fit are left alone, and nothing is scaled up
+- **Tables**: scaled down (`zoom`) to the page's inner width if they are wider. There is no lower limit, so a very wide table can become small; print to PDF to zoom in
+- **Code blocks**: wrapped (they scroll on screen, which a printed page cannot do)
 
 ## Typeset Mode
 

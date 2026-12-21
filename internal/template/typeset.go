@@ -42,7 +42,7 @@ html.typeset .wide-toggle, html.typeset .toc-toggle, html.typeset .toc-panel { d
 @media print {
   .typeset-notice, .mermaidTooltip { display: none !important; }
 }
-`
+` + fitTypesetCSS
 
 // typesetHeadJS sets up PagedConfig before Paged.js is loaded.
 //
@@ -134,6 +134,24 @@ const typesetHeadJS = `
     }));
   }
 
+  // Records the width each table needs (its narrowest layout) in data-fit-w,
+  // while the source is still laid out on screen. The fit handler (fit.go)
+  // uses it when the page size is known.
+  function measureTables(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('table'), function(t) {
+      t.style.width = 'min-content';
+      var w = t.offsetWidth;
+      t.style.width = '';
+      if (w > 0) t.setAttribute('data-fit-w', String(w));
+    });
+    // The padding, border and margins of the Mermaid box, which the SVG's height must leave room for.
+    Array.prototype.forEach.call(root.querySelectorAll('pre.mermaid'), function(m) {
+      var c = getComputedStyle(m);
+      var pad = parseFloat(c.paddingTop) + parseFloat(c.paddingBottom) + parseFloat(c.borderTopWidth) + parseFloat(c.borderBottomWidth) + parseFloat(c.marginTop) + parseFloat(c.marginBottom);
+      m.style.setProperty('--fit-pad', pad + 'px');
+    });
+  }
+
   async function before() {
     try {
       window.mdproxyNotice('Typesetting...');
@@ -142,6 +160,7 @@ const typesetHeadJS = `
       source = document.querySelector('.markdown-body');
       await imagesLoaded(source);
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      measureTables(source);
       var frag = document.createDocumentFragment();
       frag.appendChild(source.cloneNode(true));
       source.style.display = 'none';
