@@ -8,6 +8,10 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
+// afterHeadingClass marks a block's anchor that was put in the preceding
+// heading; the line highlight must not take the heading for the line's content.
+const afterHeadingClass = "line-anchor-after-heading"
+
 // insertLineAnchors walks the AST and inserts <a id="Ln"></a> anchors
 // for each source line that has corresponding content.
 // It appends anchor HTML to the source slice and returns the modified source.
@@ -130,6 +134,16 @@ func insertLineAnchors(doc ast.Node, source []byte) []byte {
 	// Apply insertions
 	for _, ins := range insertions {
 		anchorHTML := fmt.Sprintf(`<span id="L%d"></span>`, ins.lineNum)
+		// A block anchor right after a heading would separate the heading from
+		// the block it introduces, and printing keeps a heading only with its
+		// next sibling (break-after: avoid, and the scripts that fit figures
+		// and keep headings). Put such an anchor at the end of the heading.
+		if !ins.inline && ins.before != nil {
+			if prev := ins.before.PreviousSibling(); prev != nil && prev.Kind() == ast.KindHeading {
+				anchorHTML = fmt.Sprintf(`<span id="L%d" class="%s"></span>`, ins.lineNum, afterHeadingClass)
+				ins.parent, ins.before, ins.inline = prev, nil, true
+			}
+		}
 		start := len(source)
 		source = append(source, []byte(anchorHTML)...)
 		end := len(source)
