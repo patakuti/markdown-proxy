@@ -20,10 +20,13 @@ package template
 // shrunk before the content is laid out.
 
 // fitWrapCSS wraps code blocks in print (also in typeset mode, which shows
-// the pages as they are printed).
+// the pages as they are printed). The themes make <pre> a scroll container
+// (overflow: auto), which Paged.js cannot split: a code block taller than the
+// page was cut off. Wrapped code needs no scrolling, so it is made visible.
+// !important: the theme CSS comes later.
 const fitWrapCSS = `
 @media print {
-  .markdown-body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .markdown-body pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible !important; }
 }
 `
 
