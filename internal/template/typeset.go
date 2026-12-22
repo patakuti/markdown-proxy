@@ -23,8 +23,13 @@ a.mode-opt:hover { text-decoration: underline; }
 // typesetCSS is placed in a <style data-pagedjs-ignore>: Paged.js leaves it
 // alone. Paged.js applies @media print rules on screen too, so the toolbar,
 // which is hidden for print, is shown again here with @media screen.
+//
+// .markdown-body is positioned so that absolutely positioned content (KaTeX's
+// hidden MathML, for one) stays inside the Paged.js page column. Otherwise its
+// containing block is outside the columns, and Chrome shrinks the whole
+// printout when such content is left in an overflow column of an earlier page.
 const typesetCSS = `
-html.typeset .markdown-body { max-width: none; margin: 0; padding: 0; }
+html.typeset .markdown-body { position: relative; max-width: none; margin: 0; padding: 0; }
 html.typeset .wide-toggle, html.typeset .toc-toggle, html.typeset .toc-panel { display: none !important; }
 @media screen {
   html.typeset .toolbar { display: flex !important; position: sticky; top: 0; z-index: 10; }

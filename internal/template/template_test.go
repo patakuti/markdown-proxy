@@ -136,6 +136,9 @@ func TestTypesetMode(t *testing.T) {
 		"window.PagedConfig", `src="` + PagedJSPath + `"`, `id="typeset-root"`, `id="typeset-notice"`,
 		`class="mode-opt normal-link"`, `aria-current="true">Typeset</span>`, "need reload", "@page { size: A4; margin: 20mm; }",
 		"data-pagedjs-ignore", "typeset-done",
+		// Keeps absolutely positioned content in the page column (print is
+		// shrunk otherwise).
+		"html.typeset .markdown-body { position: relative;",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("typeset page: missing %q", want)
