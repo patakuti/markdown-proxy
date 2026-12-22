@@ -221,7 +221,7 @@ func TestFitOversizedContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(typeset)
-	for _, want := range []string{"white-space: pre-wrap", "FitHandler", "data-fit-w", "var(--fit-w", "var(--fit-h", "--fit-pad", "--fit-reserve", "keepHeadingsWithNext", "keep-with-next"} {
+	for _, want := range []string{"white-space: pre-wrap", "overflow: visible !important", "FitHandler", "data-fit-w", "var(--fit-w", "var(--fit-h", "--fit-pad", "--fit-reserve", "keepHeadingsWithNext", "keep-with-next"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("typeset page: missing %q", want)
 		}
