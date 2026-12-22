@@ -50,3 +50,24 @@ func TestLineAnchors_RawHTMLBlock(t *testing.T) {
 		t.Errorf("unexpected output:\n%s", out)
 	}
 }
+
+// A block anchor must not come between a heading and the block it introduces:
+// printing keeps a heading only with its next sibling.
+func TestLineAnchors_AfterHeading(t *testing.T) {
+	for name, src := range map[string]string{
+		"fenced code":    "## Title\n\n```go\nx := 1\n```\n",
+		"indented code":  "## Title\n\n    x := 1\n",
+		"thematic break": "## Title\n\n---\n",
+		"in a list":      "- ## Title\n\n  ```go\n  x := 1\n  ```\n",
+	} {
+		out, err := Convert([]byte(src), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		html := string(out)
+		anchor := `<span id="L3" class="line-anchor-after-heading"></span></h2>`
+		if !strings.Contains(html, anchor) {
+			t.Errorf("%s: anchor not at the end of the heading:\n%s", name, html)
+		}
+	}
+}

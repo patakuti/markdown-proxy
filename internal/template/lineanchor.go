@@ -44,6 +44,9 @@ const lineAnchorJS = `<script nonce="{{.Nonce}}">
     var highlighted = new Set();
     anchors.forEach(function(anchor) {
       var target;
+      // The anchor of a block that follows a heading sits in the heading, but
+      // the line is not the heading's: nothing to highlight, as for any block.
+      if (anchor.classList.contains('line-anchor-after-heading')) return;
       if (anchor.classList.contains('source-line')) {
         target = anchor;
       } else {
