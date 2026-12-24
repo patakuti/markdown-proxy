@@ -2,11 +2,38 @@ package template
 
 const lineAnchorJS = `<script nonce="{{.Nonce}}">
 (function() {
+  // Scrolls to the line of #L12 (or the nearest anchor before it). Other
+  // fragments are left to the browser, unless the content is rebuilt after the
+  // load (window.mdproxyPaging): nothing is scrolled while it is 'building', and
+  // whoever builds it calls this when it is 'done'.
+  function scrollToHash() {
+    var paging = window.mdproxyPaging;
+    if (paging === 'building') return;
+    var m = location.hash.match(/^#L(\d+)(?:-L(\d+))?$/);
+    if (!m) {
+      if (paging !== 'done' || !location.hash) return;
+      var id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch (e) {}
+      var target = document.getElementById(id);
+      if (target) target.scrollIntoView();
+      return;
+    }
+    var start = parseInt(m[1], 10);
+    var end = m[2] ? parseInt(m[2], 10) : start;
+    var el = null;
+    for (var i = start; i <= end && !el; i++) el = document.getElementById('L' + i);
+    for (var i = start - 1; i >= 1 && !el; i--) el = document.getElementById('L' + i);
+    if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+  window.mdproxyScrollToHash = scrollToHash;
+
   function highlightLines() {
     // Clear previous highlights
     document.querySelectorAll('.line-highlight').forEach(function(el) {
       el.classList.remove('line-highlight');
     });
+
+    scrollToHash();
 
     var hash = location.hash;
     if (!hash) return;
@@ -24,21 +51,6 @@ const lineAnchorJS = `<script nonce="{{.Nonce}}">
       var el = document.getElementById('L' + i);
       if (el) anchors.push(el);
     }
-    if (anchors.length === 0) {
-      // Try to find the nearest anchor before startLine
-      for (var i = startLine - 1; i >= 1; i--) {
-        var el = document.getElementById('L' + i);
-        if (el) {
-          el.scrollIntoView({behavior: 'smooth', block: 'center'});
-          return;
-        }
-      }
-      return;
-    }
-
-    // Scroll to first anchor
-    anchors[0].scrollIntoView({behavior: 'smooth', block: 'center'});
-
     // Highlight: for source-line spans (text files), highlight the element directly;
     // for markdown anchors, highlight the parent block element.
     var highlighted = new Set();

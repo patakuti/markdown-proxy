@@ -135,7 +135,7 @@ func TestTypesetMode(t *testing.T) {
 		`<html lang="en" class="typeset" data-typeset="rendering">`,
 		"window.PagedConfig", `src="` + PagedJSPath + `"`, `id="typeset-root"`, `id="typeset-notice"`,
 		`class="mode-opt normal-link"`, `aria-current="true">Typeset</span>`, "need reload", "@page { size: A4; margin: 20mm; }",
-		"data-pagedjs-ignore", "typeset-done",
+		"data-pagedjs-ignore", "typeset-done", "mdproxyScrollToHash",
 		// Keeps absolutely positioned content in the page column (print is
 		// shrunk otherwise).
 		"html.typeset .markdown-body { position: relative;",
