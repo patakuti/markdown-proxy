@@ -35,6 +35,7 @@ html.typeset .wide-toggle, html.typeset .toc-toggle, html.typeset .toc-panel { d
   html.typeset .toolbar { display: flex !important; position: sticky; top: 0; z-index: 10; }
   html.typeset #typeset-root { background: #d4d4d4; }
   html.typeset .pagedjs_pages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 0; }
+  html.typeset .pagedjs_page [id] { scroll-margin-top: 48px; }
   html.typeset .pagedjs_page { flex: none; background: var(--typeset-paper, #fff); box-shadow: 0 1px 6px rgba(0,0,0,.4); }
   html.typeset .mode-opt.current { background: #d97706; color: #fff; }
   .typeset-notice {
@@ -97,6 +98,8 @@ const typesetHeadJS = `
     if (host) host.textContent = '';
     if (source) source.style.display = '';
     root.classList.remove('typeset');
+    window.mdproxyPaging = false;
+    if (window.mdproxyScrollToHash) window.mdproxyScrollToHash();
     window.mdproxyNotice('Typeset failed (' + reason + '). Showing the normal view.');
     console.error('typeset failed:', reason);
   }
@@ -219,6 +222,7 @@ const typesetHeadJS = `
     if (source && source.parentNode) source.parentNode.removeChild(source);
     root.dataset.typesetPages = String(document.querySelectorAll('.pagedjs_page').length);
     root.dataset.typeset = 'done';
+    window.mdproxyPaging = 'done';
     window.mdproxyNotice('');
     restoreScroll();
     document.dispatchEvent(new Event('typeset-done'));
@@ -228,10 +232,13 @@ const typesetHeadJS = `
   // after load, so it is kept per file in sessionStorage (this tab only).
   // The page size is fixed, so the same offset is the same place in the
   // document after a reload (unless the file changed in between).
+  // A URL with a fragment (#L12, #heading) goes to it instead, except when
+  // coming back to the page (reload, back / forward).
   function restoreScroll() {
     var y = 0;
     try { y = parseInt(sessionStorage.getItem(scrollKey), 10) || 0; } catch (e) {}
-    if (y > 0 && !location.hash) window.scrollTo(0, y);
+    var nav = performance.getEntriesByType('navigation')[0];
+    var returning = !!nav && (nav.type === 'reload' || nav.type === 'back_forward');
     var timer = null;
     window.addEventListener('scroll', function() {
       clearTimeout(timer);
@@ -239,9 +246,12 @@ const typesetHeadJS = `
         try { sessionStorage.setItem(scrollKey, String(Math.round(window.scrollY))); } catch (e) {}
       }, 150);
     }, {passive: true});
+    if (y > 0 && (returning || !location.hash)) window.scrollTo(0, y);
+    else if (window.mdproxyScrollToHash) window.mdproxyScrollToHash();
   }
 
   window.__typesetFail = fail;
+  window.mdproxyPaging = 'building';
   window.PagedConfig = {auto: true, before: before, after: after};
   window.addEventListener('unhandledrejection', function(e) { if (previewing) fail(describe(e.reason)); });
   setTimeout(function() { fail('timeout'); }, 120000);
