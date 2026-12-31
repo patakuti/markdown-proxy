@@ -54,3 +54,12 @@ func TestRewriteLinks(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestRewriteLinks_SMB(t *testing.T) {
+	in := `<a href="/sub/a.md">x</a><a href="b.md:3">y</a><img src="/img/c.png">`
+	got := string(RewriteLinks([]byte(in), "smb", "fs/docs"))
+	want := `<a href="/smb/fs/docs/sub/a.md">x</a><a href="b.md#L3">y</a><img src="/smb/fs/docs/img/c.png">`
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}

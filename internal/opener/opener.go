@@ -10,11 +10,14 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/patakuti/markdown-proxy/internal/smb"
 )
 
 // BuildURL converts a file path or URL argument into a proxy URL.
 // For local files, relative paths are resolved to absolute paths.
-// For remote URLs (http:// or https://), the scheme is converted to a path prefix.
+// For remote URLs (http://, https:// or smb://), the scheme is converted to a
+// path prefix. On Windows a UNC path (\\host\share\...) is the same as smb://.
 func BuildURL(arg string, port int) (string, error) {
 	base := fmt.Sprintf("http://localhost:%d", port)
 
@@ -25,14 +28,29 @@ func BuildURL(arg string, port int) (string, error) {
 		return base + "/https/" + strings.TrimPrefix(arg, "https://"), nil
 	}
 
+	if strings.HasPrefix(strings.ToLower(arg), "smb://") {
+		return smbURL(base, arg)
+	}
+
 	// Local file path
 	absPath, err := filepath.Abs(arg)
 	if err != nil {
 		return "", fmt.Errorf("failed to resolve path %q: %w", arg, err)
 	}
+	if runtime.GOOS == "windows" && strings.HasPrefix(absPath, `\\`) {
+		return smbURL(base, absPath)
+	}
 	// Convert to forward slashes for URL (Windows compatibility)
 	urlPath := filepath.ToSlash(absPath)
 	return base + "/local/" + strings.TrimPrefix(urlPath, "/"), nil
+}
+
+func smbURL(base, path string) (string, error) {
+	p, _, err := smb.FromInput(path)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", path, err)
+	}
+	return base + p.URL(), nil
 }
 
 // IsServerRunning checks if a server is already listening on the given port.

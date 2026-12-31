@@ -30,6 +30,6 @@ func rejectLocalPath(w http.ResponseWriter, path string) bool {
 	if localPathAllowed(runtime.GOOS, path) {
 		return false
 	}
-	http.Error(w, `Forbidden: only paths with a drive letter (C:\...) can be opened; network (UNC) paths are not supported`, http.StatusForbidden)
+	http.Error(w, `Forbidden: only paths with a drive letter (C:\...) can be opened; for a network share, use /smb/server/share/...`, http.StatusForbidden)
 	return true
 }

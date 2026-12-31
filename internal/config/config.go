@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+
+	"github.com/patakuti/markdown-proxy/internal/smb"
 )
 
 type Config struct {
@@ -22,6 +25,7 @@ type Config struct {
 	AccessLogMaxAge  int
 	Configure        bool
 	NoBrowser        bool
+	SMBHosts         []string // hosts that /smb/ may connect to (Windows)
 }
 
 // configFilePathFunc returns the path to the configuration file.
@@ -38,12 +42,13 @@ func defaultConfigFilePath() (string, error) {
 
 // fileConfig holds the settings that can be persisted in the config file.
 type fileConfig struct {
-	PlantUMLServer string `json:"plantuml-server,omitempty"`
-	Theme          string `json:"theme,omitempty"`
-	Port           int    `json:"port,omitempty"`
-	Listen         string `json:"listen,omitempty"`
-	Verbose        bool   `json:"verbose,omitempty"`
-	NoBrowser      bool   `json:"no-browser,omitempty"`
+	PlantUMLServer string   `json:"plantuml-server,omitempty"`
+	Theme          string   `json:"theme,omitempty"`
+	Port           int      `json:"port,omitempty"`
+	Listen         string   `json:"listen,omitempty"`
+	Verbose        bool     `json:"verbose,omitempty"`
+	NoBrowser      bool     `json:"no-browser,omitempty"`
+	SMBHosts       []string `json:"smb-hosts,omitempty"`
 }
 
 // loadConfigFile reads the config file and returns the parsed values.
@@ -101,7 +106,9 @@ func Parse() *Config {
 	flag.IntVar(&c.AccessLogMaxBack, "access-log-max-backups", 3, "Max number of old access log files to retain")
 	flag.IntVar(&c.AccessLogMaxAge, "access-log-max-age", 28, "Max number of days to retain old access log files")
 	flag.BoolVar(&c.Configure, "configure", false, "Interactively create configuration file")
+	smbHosts := flag.String("smb-hosts", strings.Join(fc.SMBHosts, ","), "Comma-separated servers whose network shares may be opened with /smb/ (Windows only, disabled by default)")
 	flag.Parse()
+	c.SMBHosts = smb.SplitHosts(*smbHosts)
 	return c
 }
 
@@ -116,6 +123,11 @@ func (c *Config) IsRemoteMode() bool {
 func (c *Config) Validate() error {
 	if c.IsRemoteMode() && c.AuthToken == "" {
 		return fmt.Errorf("--auth-token is required when --listen is not localhost (remote mode)")
+	}
+	for _, h := range c.SMBHosts {
+		if !smb.ValidHost(h) {
+			return fmt.Errorf("invalid server name in smb-hosts: %q (use the name only, such as fileserver)", h)
+		}
 	}
 	return nil
 }

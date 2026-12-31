@@ -11,7 +11,8 @@ Command-line options, URL scheme, configuration, themes, operation modes, access
 | Top page | `http://localhost:9080/` |
 | Local file | `http://localhost:9080/local/path/to/file.md` |
 | Local directory | `http://localhost:9080/local/path/to/dir/` |
-| Local file (Windows) | `http://localhost:9080/local/C:/path/to/file.md` (a drive letter is required; UNC paths are not supported, but mapped network drives are) |
+| Local file (Windows) | `http://localhost:9080/local/C:/path/to/file.md` (a drive letter is required; mapped network drives work) |
+| Network share (Windows) | `http://localhost:9080/smb/server/share/path/to/file.md` (see [Network Shares](#network-shares-windows)) |
 | Remote (HTTP) | `http://localhost:9080/http/server/path/to/file.md` |
 | Remote (HTTPS) | `http://localhost:9080/https/server/path/to/file.md` |
 | GitHub repo | `http://localhost:9080/https/github.com/user/repo/blob/main/README.md` |
@@ -40,6 +41,8 @@ When `file-or-url` is provided:
   - `markdown-proxy /absolute/path/to/file.md`
 - **Remote URL**: Opens the URL via the proxy
   - `markdown-proxy https://github.com/user/repo`
+- **Network share** (Windows): Opens the file by its UNC path, see [Network Shares](#network-shares-windows)
+  - `markdown-proxy \\server\share\file.md`
 - If the server is not already running, it is started automatically in the background
 - The file is opened in the default browser (`xdg-open` on Linux, `start` on Windows, `open` on macOS)
 - With `-no-browser`, the browser is not opened. The proxy URL is printed instead, and if the server is not running it is started in the foreground (useful on WSL2 or other environments where opening a browser from the shell does not work)
@@ -57,6 +60,7 @@ When `file-or-url` is provided:
 | `-listen` | Bind address (`127.0.0.1` for local, `0.0.0.0` for remote) | `127.0.0.1` |
 | `-theme` | Default CSS theme name (any file in the themes directory) | `github` |
 | `-plantuml-server` | PlantUML server URL | (disabled) |
+| `-smb-hosts` | Comma-separated servers whose network shares may be opened (Windows) | (disabled) |
 | `-auth-token` | Authentication token (required in remote mode) | |
 | `-auth-cookie-max-age` | Authentication cookie max age in days | `30` |
 | `-access-log` | Access log file path | |
@@ -98,11 +102,26 @@ The configuration file stores these settings as JSON:
   "theme": "dark",
   "port": 9080,
   "listen": "127.0.0.1",
-  "no-browser": false
+  "no-browser": false,
+  "smb-hosts": ["fileserver", "nas.example.com"]
 }
 ```
 
 Command-line flags override configuration file values. Security-sensitive settings (`-auth-token`, `-access-log`, etc.) are not stored in the config file.
+
+## Network Shares (Windows)
+
+On Windows, files in a network share can be opened by their UNC path, without mapping a drive. This is off by default: allow the servers you use with `-smb-hosts fileserver,nas.example.com` or `smb-hosts` in the [configuration file](#supported-settings), and restart markdown-proxy.
+
+Then enter `\\server\share\file.md` or `smb://server/share/file.md` on the top page or on the command line. The URL is `/smb/server/share/file.md`.
+
+- **Only allow servers you know.** Windows may send your credentials to any server it connects to, even if the access fails. That is why a server that is not listed is never contacted. Use the full domain name if there is one
+- Names must match as a whole (case is ignored). `nas` does not allow `nas.example.com`. Files of WSL can be opened with `wsl.localhost`
+- Authentication is left to Windows. If a file cannot be opened, open the share in Explorer first and sign in there
+- Links to `/smb/` on other sites (a wiki, for example) are blocked when clicked. Copy the URL into the address bar instead
+- There is no live reload, and the list of shares of a server is not shown
+- In HTML files, images with relative paths are not shown (Markdown files are not affected)
+- Not available in remote mode. On Linux and macOS, mount the share and open it with `/local/`
 
 ## CSS Themes
 

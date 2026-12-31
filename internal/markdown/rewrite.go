@@ -15,8 +15,8 @@ var (
 )
 
 // RewriteLinks rewrites links in HTML content for proxy navigation.
-// scheme is "local", "http", or "https".
-// server is the remote server host (empty for local).
+// scheme is "local", "smb", "http", or "https".
+// server is the remote server host ("host/share" for smb, empty for local).
 func RewriteLinks(htmlContent []byte, scheme string, server string) []byte {
 	result := hrefRe.ReplaceAllFunc(htmlContent, func(match []byte) []byte {
 		parts := hrefRe.FindSubmatch(match)
@@ -80,6 +80,9 @@ func rewriteURL(url, scheme, server string) string {
 	switch scheme {
 	case "local":
 		return "/local" + url
+	case "smb":
+		// server is "host/share": the top of the share is the root of its paths
+		return "/smb/" + server + url
 	case "http":
 		return "/http/" + server + url
 	case "https":

@@ -122,6 +122,10 @@ function navigate() {
     url = '/http/' + input.substring(7);
   } else if (input.startsWith('https://')) {
     url = '/https/' + input.substring(8);
+  } else if (!remoteMode && /^(\\\\|smb:\/\/)/i.test(input)) {
+    // \\server\share\path or smb://server/share/path
+    url = '/smb/' + input.replace(/^smb:\/\//i, '').replace(/^\\+/, '')
+      .split(/[\\/]/).map(encodeURIComponent).join('/');
   } else if (!remoteMode) {
     if (input.startsWith('/') || input.startsWith('~') || /^[A-Za-z]:\\/.test(input)) {
       url = '/local' + (input.startsWith('/') ? '' : '/') + input;
