@@ -123,5 +123,6 @@ func TestSMB_RealShare(t *testing.T) {
 		t.Error("the top of a share must have no parent link")
 	}
 	check(top+"/nope.md", 404, "Explorer")
-	check("/smb/localhost/no-such-share-x/a.md", 404, "Explorer")
+	// Windows has an error of its own for a missing share (ERROR_BAD_NET_NAME).
+	check("/smb/localhost/no-such-share-x/a.md", 502, "no-such-share-x", "Explorer")
 }
