@@ -64,3 +64,16 @@ func TestValidate_ErrorMessage(t *testing.T) {
 		t.Errorf("error message should contain '--auth-token', got: %s", err.Error())
 	}
 }
+
+func TestValidate_SMBHosts(t *testing.T) {
+	c := &Config{Listen: "127.0.0.1", SMBHosts: []string{"fileserver", "nas.example.com", "wsl$"}}
+	if err := c.Validate(); err != nil {
+		t.Error(err)
+	}
+	for _, h := range []string{`\\fileserver`, "fs/share", "*", "host@SSL", ".", "?"} {
+		c.SMBHosts = []string{"ok", h}
+		if c.Validate() == nil {
+			t.Errorf("%q must be rejected", h)
+		}
+	}
+}

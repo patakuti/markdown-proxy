@@ -54,28 +54,65 @@ func (h *LocalHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	info, err := os.Stat(filePath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			http.Error(w, "File not found: "+filePath, http.StatusNotFound)
-		} else {
-			http.Error(w, "Error accessing file: "+err.Error(), http.StatusInternalServerError)
-		}
-		return
+	f := &fileServer{
+		cfg:    h.cfg,
+		themes: h.themes,
+		scheme: "local",
+		urlFor: localURL,
+		watch:  true,
+		fail: func(w http.ResponseWriter, r *http.Request, err error) {
+			if os.IsNotExist(err) {
+				http.Error(w, "File not found: "+filePath, http.StatusNotFound)
+			} else {
+				http.Error(w, "Error accessing file: "+err.Error(), http.StatusInternalServerError)
+			}
+		},
 	}
-
-	if info.IsDir() {
-		h.serveDirectory(w, r, filePath)
-		return
-	}
-
-	h.serveFile(w, r, filePath)
+	f.serve(w, r, filePath)
 }
 
-func (h *LocalHandler) serveFile(w http.ResponseWriter, r *http.Request, filePath string) {
+// localURL returns the proxy URL for a local path.
+func localURL(p string) string {
+	return "/local/" + strings.TrimPrefix(filepath.ToSlash(p), "/")
+}
+
+// fileServer renders files and directories of the file system. It is shared by
+// the handlers, which check the path before calling serve.
+type fileServer struct {
+	cfg    *config.Config
+	themes []string
+	scheme string                   // for links in documents, see markdown.RewriteLinks
+	server string                   // same
+	urlFor func(path string) string // proxy URL of a path
+	watch  bool                     // reload the page when the file changes
+	fail   func(w http.ResponseWriter, r *http.Request, err error)
+}
+
+func (h *fileServer) serve(w http.ResponseWriter, r *http.Request, path string) {
+	info, err := os.Stat(path)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if info.IsDir() {
+		h.serveDirectory(w, r, path)
+		return
+	}
+	h.serveFile(w, r, path)
+}
+
+// watchPath returns the path to watch for live reload, or "" for none.
+func (h *fileServer) watchPath(path string) string {
+	if h.watch {
+		return path
+	}
+	return ""
+}
+
+func (h *fileServer) serveFile(w http.ResponseWriter, r *http.Request, filePath string) {
 	data, err := os.ReadFile(filePath)
 	if err != nil {
-		http.Error(w, "Error reading file: "+err.Error(), http.StatusInternalServerError)
+		h.fail(w, r, err)
 		return
 	}
 
@@ -90,7 +127,7 @@ func (h *LocalHandler) serveFile(w http.ResponseWriter, r *http.Request, filePat
 			Theme:     h.cfg.Theme,
 			Themes:    h.themes,
 			Nonce:     csp.Nonce(r),
-			WatchPath: filePath,
+			WatchPath: h.watchPath(filePath),
 		})
 		if err != nil {
 			http.Error(w, "Error rendering page: "+err.Error(), http.StatusInternalServerError)
@@ -112,7 +149,7 @@ func (h *LocalHandler) serveFile(w http.ResponseWriter, r *http.Request, filePat
 	}
 
 	// Markdown file: convert to HTML
-	htmlContent, err := markdown.Render(data, h.cfg.PlantUMLServer, "local", "")
+	htmlContent, err := markdown.Render(data, h.cfg.PlantUMLServer, h.scheme, h.server)
 	if err != nil {
 		http.Error(w, "Error converting markdown: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -124,7 +161,7 @@ func (h *LocalHandler) serveFile(w http.ResponseWriter, r *http.Request, filePat
 		Theme:     h.cfg.Theme,
 		Themes:    h.themes,
 		Nonce:     csp.Nonce(r),
-		WatchPath: filePath,
+		WatchPath: h.watchPath(filePath),
 	}
 	enableTypeset(w, r, pd)
 	page, err := tmpl.RenderMarkdown(pd)
@@ -137,10 +174,10 @@ func (h *LocalHandler) serveFile(w http.ResponseWriter, r *http.Request, filePat
 	w.Write(page)
 }
 
-func (h *LocalHandler) serveDirectory(w http.ResponseWriter, r *http.Request, dirPath string) {
+func (h *fileServer) serveDirectory(w http.ResponseWriter, r *http.Request, dirPath string) {
 	entries, err := os.ReadDir(dirPath)
 	if err != nil {
-		http.Error(w, "Error reading directory: "+err.Error(), http.StatusInternalServerError)
+		h.fail(w, r, err)
 		return
 	}
 
@@ -153,7 +190,7 @@ func (h *LocalHandler) serveDirectory(w http.ResponseWriter, r *http.Request, di
 		dirEntries = append(dirEntries, tmpl.DirEntry{
 			Name:  "..",
 			IsDir: true,
-			URL:   "/local/" + strings.TrimPrefix(filepath.ToSlash(parent), "/"),
+			URL:   h.urlFor(parent),
 		})
 	}
 
@@ -170,8 +207,8 @@ func (h *LocalHandler) serveDirectory(w http.ResponseWriter, r *http.Request, di
 		if strings.HasPrefix(entry.Name(), ".") {
 			continue
 		}
-		url := "/local/" + strings.TrimPrefix(filepath.ToSlash(filepath.Join(dirPath, entry.Name())), "/")
-		if entry.IsDir() {
+		url := h.urlFor(filepath.Join(dirPath, entry.Name()))
+		if entry.IsDir() && url != "" {
 			url += "/"
 		}
 		dirEntries = append(dirEntries, tmpl.DirEntry{
@@ -188,7 +225,7 @@ func (h *LocalHandler) serveDirectory(w http.ResponseWriter, r *http.Request, di
 		Theme:     h.cfg.Theme,
 		Themes:    h.themes,
 		Nonce:     csp.Nonce(r),
-		WatchPath: dirPath,
+		WatchPath: h.watchPath(dirPath),
 	})
 	if err != nil {
 		http.Error(w, "Error rendering directory: "+err.Error(), http.StatusInternalServerError)

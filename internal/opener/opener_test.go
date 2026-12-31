@@ -3,6 +3,7 @@ package opener
 import (
 	"net"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -113,5 +114,25 @@ func TestIsServerRunning_WithServer(t *testing.T) {
 	port := ln.Addr().(*net.TCPAddr).Port
 	if !IsServerRunning(port) {
 		t.Errorf("expected server running on port %d", port)
+	}
+}
+
+func TestBuildURL_SMB(t *testing.T) {
+	tests := map[string]string{
+		"smb://fs/docs/a b&c.md": "http://localhost:9080/smb/fs/docs/a%20b%26c.md",
+		"SMB://fs/docs":          "http://localhost:9080/smb/fs/docs/",
+	}
+	if runtime.GOOS == "windows" {
+		tests[`\\fs\docs\sub\a.md`] = "http://localhost:9080/smb/fs/docs/sub/a.md"
+		tests["//fs/docs/a.md"] = "http://localhost:9080/smb/fs/docs/a.md"
+	}
+	for in, want := range tests {
+		got, err := BuildURL(in, 9080)
+		if err != nil || got != want {
+			t.Errorf("BuildURL(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	if _, err := BuildURL("smb://fs", 9080); err == nil {
+		t.Error("a server without a share must be an error")
 	}
 }

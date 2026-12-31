@@ -82,6 +82,7 @@ func Run(cfg *config.Config) error {
 			http.Error(w, "Local file access is not available in remote mode", http.StatusForbidden)
 		}
 		mux.HandleFunc("/local/", forbidden)
+		mux.HandleFunc("/smb/", forbidden)
 		mux.HandleFunc("/_sse", forbidden)
 
 		// Add login page handler
@@ -92,6 +93,7 @@ func Run(cfg *config.Config) error {
 		localHandler := handler.NewLocalHandler(cfg, themeList)
 		sseHandler := handler.NewSSEHandler()
 		mux.HandleFunc("/local/", localHandler.ServeHTTP)
+		mux.HandleFunc("/smb/", handler.NewSMBHandler(cfg, themeList).ServeHTTP)
 		mux.HandleFunc("/_sse", sseHandler.ServeHTTP)
 	}
 
