@@ -50,6 +50,10 @@ func (h *LocalHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Clean the path to prevent directory traversal
 	filePath = filepath.Clean(filePath)
 
+	if rejectLocalPath(w, filePath) {
+		return
+	}
+
 	info, err := os.Stat(filePath)
 	if err != nil {
 		if os.IsNotExist(err) {

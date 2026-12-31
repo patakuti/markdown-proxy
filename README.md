@@ -167,6 +167,7 @@ When a file or URL is given as an argument, markdown-proxy checks if the server 
 - **Files served as-is**: HTML, SVG and XML files are served with `Content-Security-Policy: sandbox allow-scripts` and `X-Content-Type-Options: nosniff`. Their scripts run in an opaque origin and cannot read other proxy URLs
 - **Pinned CDN scripts**: Mermaid and KaTeX are loaded from jsDelivr at exact versions with Subresource Integrity hashes. Only the typeset mode additionally allows `fetch` from that CDN (`connect-src`), because Paged.js reads the KaTeX stylesheet that way
 - **Credential forwarding**: Authorization headers are not forwarded when a remote server redirects to another host
+- **No network paths**: On Windows, only paths with a drive letter are opened. UNC paths (`\\server\share`) are rejected before any file access, so a web page cannot make the proxy connect (and authenticate) to another host. Mapped network drives work
 
 Note that local mode serves any file the user can read under `/local/<absolute path>` (by design, so logs such as `~/.claude/` can be viewed). The protections above prevent other web content from reaching it through your browser.
 

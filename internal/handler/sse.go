@@ -24,6 +24,10 @@ func (h *SSEHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if rejectLocalPath(w, watchPath) {
+		return
+	}
+
 	info, err := os.Stat(watchPath)
 	if err != nil {
 		http.Error(w, "path not found: "+watchPath, http.StatusNotFound)
