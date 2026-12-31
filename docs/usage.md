@@ -11,6 +11,7 @@ Command-line options, URL scheme, configuration, themes, operation modes, access
 | Top page | `http://localhost:9080/` |
 | Local file | `http://localhost:9080/local/path/to/file.md` |
 | Local directory | `http://localhost:9080/local/path/to/dir/` |
+| Local file (Windows) | `http://localhost:9080/local/C:/path/to/file.md` (a drive letter is required; UNC paths are not supported, but mapped network drives are) |
 | Remote (HTTP) | `http://localhost:9080/http/server/path/to/file.md` |
 | Remote (HTTPS) | `http://localhost:9080/https/server/path/to/file.md` |
 | GitHub repo | `http://localhost:9080/https/github.com/user/repo/blob/main/README.md` |
